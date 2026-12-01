@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/api/status", "destination": "/api/status.js" },
+    { "source": "/api/pair", "destination": "/api/pair.js" },
+    { "source": "/api/qr", "destination": "/api/qr.js" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
