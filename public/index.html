@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIYORA MD // Pair & QR Portal</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --card: #0c1222;
+      --line: #1d2a47;
+      --neon: #00f0ff;
+      --pink: #ff2a85;
+      --text: #eef3fc;
+      --muted: #8b9bb8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #13203e 0%, var(--bg) 68%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 0 36px rgba(0, 240, 255, 0.09);
+    }
+    h1 { font-size: 1.35rem; color: var(--neon); letter-spacing: 0.4px; }
+    .sub { font-size: 0.85rem; color: var(--muted); margin: 6px 0 16px; }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #070b15;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      padding: 11px;
+      border: 0;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-pair { background: var(--neon); color: #050811; }
+    .btn-qr { background: var(--pink); color: #fff; }
+    .out {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #070b15;
+      border: 1px solid var(--line);
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+    .code {
+      margin-top: 8px;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--neon);
+    }
+    .qr {
+      display: block;
+      max-width: 220px;
+      margin: 10px auto 0;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>MIYORA MD // WEB GATEWAY</h1>
+    <p class="sub">Vercel Pair & QR Portal • Linked via sasiya-deta</p>
+    <div id="badge" class="badge">Checking slot capacity...</div>
+
+    <label for="phone">Phone Number (with country code)</label>
+    <input id="phone" placeholder="9477xxxxxxx" />
+
+    <label for="token">Token</label>
+    <input id="token" type="password" value="vimamods" />
+
+    <div class="grid">
+      <button class="btn-pair" onclick="pairCode()">Get Pair Code</button>
+      <button class="btn-qr" onclick="qrCode()">Get QR Code</button>
+    </div>
+
+    <div id="out" class="out">Ready.</div>
+  </div>
+
+  <script>
+    async function loadStatus() {
+      const badge = document.getElementById('badge');
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        badge.textContent = data.ok
+          ? `${data.appId} (${data.linkedVia}) • Slots: ${data.count}/${data.max}`
+          : 'Slot status unavailable';
+      } catch {
+        badge.textContent = 'Status check failed';
+      }
+    }
+
+    async function pairCode() {
+      const phone = document.getElementById('phone').value.trim();
+      const token = document.getElementById('token').value.trim();
+      const out = document.getElementById('out');
+      out.textContent = 'Requesting pair code...';
+      try {
+        const res = await fetch(`/api/pair?number=${encodeURIComponent(phone)}&token=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (!data.ok) return out.innerHTML = `❌ ${data.error}`;
+        if (data.code) {
+          out.innerHTML = `✅ Slot: <b>${data.slotUsage}</b> (${data.appId})<div class="code">${data.code}</div>`;
+        } else {
+          out.innerHTML = `ℹ️ ${data.message} (${data.slotUsage})`;
+        }
+      } catch (e) {
+        out.textContent = `❌ ${e.message}`;
+      }
+    }
+
+    async function qrCode() {
+      const token = document.getElementById('token').value.trim();
+      const out = document.getElementById('out');
+      out.textContent = 'Requesting QR...';
+      try {
+        const res = await fetch(`/api/qr?token=${encodeURIComponent(token)}`);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: 'QR failed' }));
+          return out.innerHTML = `❌ ${err.error}`;
+        }
+        const blob = await res.blob();
+        const imgUrl = URL.createObjectURL(blob);
+        out.innerHTML = `✅ Scan QR in WhatsApp -> Linked Devices<img class="qr" src="${imgUrl}" alt="QR Code" />`;
+      } catch (e) {
+        out.textContent = `❌ ${e.message}`;
+      }
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>
