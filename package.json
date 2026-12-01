@@ -1,0 +1,8 @@
+{
+  "name": "miyora-vercel-web",
+  "version": "2.0.0",
+  "type": "module",
+  "dependencies": {
+    "mongodb": "^6.12.0"
+  }
+}
